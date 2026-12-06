@@ -115,7 +115,8 @@ Step by step: [docs/home-assistant-setup.md](docs/home-assistant-setup.md).
 
 - **Talks to your Home Assistant only**, plus `cdn.jsdelivr.net` the first time an `mdi:` icon is shown (one switch
   turns that off). No analytics, no other server.
-- **Token in the keyring** (libsecret), never in a file, GSettings or the journal. A dedicated, non-administrator
+- **Token in the keyring** (libsecret), never in a file, GSettings or the journal, and never sent over plain `http://`
+  outside your local network. A dedicated, non-administrator
   Home Assistant user is enough if you do not use the companion.
 - **Home Assistant cannot run arbitrary commands on your computer.** Only the 14 listed commands are accepted, with
   validated parameters; opening a web page and launching an app are refused while the screen is locked.
@@ -127,7 +128,7 @@ Everything the companion sends, and where: [Privacy and security](docs/privacy-s
 
 ## Limitations
 
-Version 0.1.0 is a pre-release. What it does not do yet:
+Version 0.2 is a pre-release. What it does not do yet:
 
 - **GNOME Shell 51 only.** The extension uses Quick Settings internals that change between releases, and GNOME
   refuses to enable it on other versions. Reports from other versions are welcome.
@@ -153,7 +154,7 @@ sensor; the example package is a starting point). The companion's package is gen
 companion polls CPU, memory and hardware sensors every 30 seconds and sends values only when they change.
 
 **Remote access or a reverse proxy?** Any address that serves Home Assistant's API over `http(s)://` with WebSocket
-support works, including a Nabu Casa remote URL. Use `https://` on networks you do not control.
+support works, including a Nabu Casa remote URL. `http://` works only on this computer and the local network; the token is never sent over plain `http://` beyond it.
 
 **Why does it run on the lock screen?** Only for the companion: the "Locked" and "Active" sensors and the commands
 allowed while locked must keep working.

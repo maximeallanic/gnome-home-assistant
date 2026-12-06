@@ -395,7 +395,7 @@ runAsync('companion', async () => {
     m.c.stop();
 
     // HA restarted: WebSocket accepted before mobile_app is loaded -> the subscription fails, retried at the cycle
-    m = mount({period: 1});
+    m = mount({period: 1, retryMs: 500, retryMaxMs: 500});
     let channelAttempts = 0;
     const normalSubscribe = m.client.subscribe.bind(m.client);
     m.client.subscribe = async (msg, fn) => {

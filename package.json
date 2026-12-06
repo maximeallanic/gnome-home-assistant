@@ -1,6 +1,6 @@
 {
   "name": "gnome-home-assistant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Development tooling for the gnome-home-assistant repository (the extension itself is plain GJS and need no Node).",

@@ -10,7 +10,7 @@
     "unlock-dialog"
   ],
   "url": "https://github.com/maximeallanic/gnome-home-assistant",
-  "version-name": "0.1.0",
+  "version-name": "0.2.0",
   "gettext-domain": "home-assistant@maximeallanic.github.io",
   "settings-schema": "org.gnome.shell.extensions.home-assistant"
 }

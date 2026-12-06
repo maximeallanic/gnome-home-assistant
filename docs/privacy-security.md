@@ -9,8 +9,11 @@
   the command line.
 - A token is a full Home Assistant login for its user. Prefer a dedicated user; if you do not use the companion it
   does not need to be an administrator.
-- Use `https://` when Home Assistant is reached over a network you do not control: with `http://` the token and the
-  data travel in clear text.
+- The token is only sent over `https://`, or over `http://` when the address is this computer or the local network
+  (`localhost`, private and link-local IP addresses, `.local`, `.lan`, `.home.arpa`, a bare host name). Any other
+  `http://` address is refused: the extension says so in a notification, the preferences refuse to save it, and the
+  token is not even read from the keyring. Over `http://` on the local network the token and the data still travel in
+  clear text.
 - When Home Assistant refuses the token, the extension stops retrying (each attempt would count as a failed login and
   may get the address banned by `ip_ban_enabled`) and shows a notification.
 
@@ -42,7 +45,7 @@ desktop file id, and it and `command_open_url` are refused while the screen is l
 as plain text.
 
 The companion registers with `supports_encryption: false`, like a plain HTTP client: webhook payloads are protected
-only by the transport, hence the advice to use `https://`.
+only by the transport, hence the rule above.
 
 ## Reporting a vulnerability
 

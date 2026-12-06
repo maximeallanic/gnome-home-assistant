@@ -7,7 +7,7 @@ Extensions app. No file needs editing.
 
 | Setting | Notes |
 |---|---|
-| Address | `http://` or `https://` address of Home Assistant, as you open it in a browser |
+| Address | `http://` or `https://` address of Home Assistant, as you open it in a browser. `http://` is accepted only for this computer and the local network: the token is never sent in clear text over the internet |
 | Access token | a long-lived access token; **Save** stores it in the keyring, **Remove** deletes it. **Open My Profile** opens the Home Assistant page where tokens are created |
 | Test Connection | connects with the address and the token typed, without saving, and says what failed: unreachable address, an address that is not Home Assistant, token refused |
 | Labels | the three label names: top bar chips, alert chips, Quick Settings grid |

@@ -122,7 +122,7 @@ Pas à pas : [docs/home-assistant-setup.md](docs/home-assistant-setup.md) (en an
 
 - **Ne parle qu'à votre Home Assistant**, plus `cdn.jsdelivr.net` la première fois qu'une icône `mdi:` s'affiche (un
   interrupteur le désactive). Aucune statistique d'usage, aucun autre serveur.
-- **Le jeton est dans le trousseau** (libsecret), jamais dans un fichier, GSettings ou le journal. Un utilisateur
+- **Le jeton est dans le trousseau** (libsecret), jamais dans un fichier, GSettings ou le journal, et jamais envoyé en `http://` en clair hors du réseau local. Un utilisateur
   Home Assistant dédié, non administrateur, suffit si vous n'utilisez pas le compagnon.
 - **Home Assistant ne peut pas lancer n'importe quelle commande sur votre ordinateur.** Seules les 14 commandes
   listées sont acceptées, avec des paramètres vérifiés ; ouvrir une page web et lancer une application sont refusés
@@ -137,7 +137,7 @@ Tout ce que le compagnon envoie, et à qui : [Confidentialité et sécurité](do
 
 ## Limites
 
-La version 0.1.0 est une préversion. Ce qu'elle ne fait pas encore :
+La version 0.2 est une préversion. Ce qu'elle ne fait pas encore :
 
 - **GNOME Shell 51 uniquement.** L'extension s'appuie sur des éléments internes des réglages rapides qui changent
   d'une version à l'autre, et GNOME refuse de l'activer sur une autre version. Les retours d'autres versions sont
@@ -168,8 +168,8 @@ entités qu'elle affiche. Le compagnon relève processeur, mémoire et capteurs 
 n'envoie une valeur que si elle change.
 
 **Accès à distance ou proxy inverse ?** Toute adresse qui sert l'API de Home Assistant en `http(s)://` avec le
-WebSocket fonctionne, y compris une adresse distante Nabu Casa. Utilisez `https://` sur un réseau que vous ne
-maîtrisez pas.
+WebSocket fonctionne, y compris une adresse distante Nabu Casa. `http://` ne fonctionne que pour cet ordinateur et le réseau
+local : le jeton n'est jamais envoyé en clair au-delà.
 
 **Pourquoi tourne-t-elle sur l'écran de verrouillage ?** Uniquement pour le compagnon : les capteurs « Verrouillé »
 et « Actif » et les commandes autorisées en verrouillage doivent continuer de fonctionner.
