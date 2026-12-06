@@ -1,0 +1,4 @@
+# SHA-256 digests of public icon files look like keys to generic rules; the file holds nothing else.
+[allowlist]
+description = "mdi icon checksum table"
+paths = ['''extension/home-assistant@maximeallanic\.github\.io/mdi-sha256\.json''']
