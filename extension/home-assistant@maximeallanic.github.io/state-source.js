@@ -7,6 +7,8 @@ import {readGrid, trackedGridIds} from './grid.js';
 import {fetchStateNames} from './state-names.js';
 
 const BATCH_MS = 200;
+const RETRY_TODO_MS = 5000;  // first retry of a refused to-do subscription, doubled each time
+const RETRY_TODO_MAX_MS = 300000;
 const MAX_UPDATES = 50;  // beyond that, reading the whole registry costs less than N single reads
 
 export class StateSource {
@@ -69,6 +71,7 @@ export class StateSource {
         this._subscribedKey = '';
         this._requestedIds = new Set();  // ids already asked from HA (subscription accepted or refused)
         this._todoEnds = new Map();
+        this._todoFailures = new Map();  // id -> {attempts, after (ms, monotonic)} of a refused to-do subscription
         this._namesKey = '';  // domains whose state translations were asked on this connection
     }
 
@@ -102,7 +105,7 @@ export class StateSource {
             this._cancelTimers();
             this._forgetSubscriptions();
             this._emit();
-        } else if (state === 'rejected' || state === 'disconnected') {
+        } else if (state === 'rejected' || state === 'disconnected' || state === 'insecure_url') {
             this._connected = false;
             this._emit();
         }
@@ -300,20 +303,54 @@ export class StateSource {
                 delete this._tasks[id];
             }
         }
+        for (const id of [...this._todoFailures.keys()]) {
+            if (!todos.includes(id)) {
+                this._todoFailures.delete(id);
+                delete this._tasks[id];
+            }
+        }
+        const now = GLib.get_monotonic_time() / 1000;
         for (const id of todos) {
-            if (this._todoEnds.has(id))
+            if (this._todoEnds.has(id) || (this._todoFailures.get(id)?.after ?? 0) > now)
                 continue;
             try {
                 const end = await this._subscribe({type: 'todo/item/subscribe', entity_id: id}, ev => {
                     this._tasks[id] = ev.items ?? [];
                     this._emit();
                 }, generation);
-                if (end)
+                if (end) {
                     this._todoEnds.set(id, end);
+                    if (this._todoFailures.delete(id))
+                        console.log(`[home-assistant] to-do list ${id} is available again`);
+                }
             } catch (e) {
-                console.warn(`[home-assistant] subscription to ${id}: ${e.message}`);
+                this._todoFailure(id, e, now);
             }
         }
+    }
+
+    // A to-do list that HA refuses (it is still starting: "Unknown command" / "entity not found", or the list does not
+    // exist): shown as unavailable in the menu (tasks[id] = null), logged once per outage, retried with a growing delay
+    // instead of at every entity event.
+    _todoFailure(id, e, now) {
+        const previous = this._todoFailures.get(id);
+        const attempts = (previous?.attempts ?? 0) + 1;
+        const delay = Math.min(RETRY_TODO_MS * 2 ** (attempts - 1), RETRY_TODO_MAX_MS);
+        this._todoFailures.set(id, {attempts, after: now + delay});
+        if (!previous)
+            console.warn(`[home-assistant] subscription to ${id}: ${e.message} (retrying with a growing delay)`);
+        if (this._tasks[id] !== null) {
+            this._tasks[id] = null;
+            this._emit();
+        }
+        const key = `todo:${id}`;
+        if (this._timers.has(key))
+            return;
+        this._timers.set(key, GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+            this._timers.delete(key);
+            this._enqueue(g => this._sync(g));
+            return GLib.SOURCE_REMOVE;
+        }));
     }
 
     // Compressed format of subscribe_entities: a (added), c (changed, +/-), r (removed).

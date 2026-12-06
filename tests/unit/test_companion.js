@@ -134,7 +134,7 @@ class FakeSource {
 
 const def = (uid, type = 'sensor') => ({unique_id: uid, type, name: uid, icon: 'mdi:x'});
 
-function mount({locked = false, execute = async () => {}, period = 60} = {}) {
+function mount({locked = false, execute = async () => {}, period = 60, retryMs = 100, retryMaxMs = 400} = {}) {
     const ma = new FakeMobileApp();
     const client = new FakeClient();
     const src = new FakeSource([def('volume'), def('muted', 'binary_sensor')]);
@@ -147,6 +147,7 @@ function mount({locked = false, execute = async () => {}, period = 60} = {}) {
         display: m => shown.push(m),
         isLocked: () => locked,
         contactPeriod: period,
+        retryMs, retryMaxMs,
         now: () => '2026-10-03T12:00:00+00:00',
         log: msg => log.push(msg),
     });
@@ -458,4 +459,35 @@ runAsync('companion', async () => {
     eq(m.log, [], 'not_registered -> no "rejected" warning');
     m.c.stop();
 
+    // HA restarting: refused push channel and failing webhook -> one warning per outage, growing delay, recovery once.
+    m = mount();
+    let outageChannelTries = 0;
+    let outageChannelOpen = false;
+    const outageSubscribeOk = m.client.subscribe.bind(m.client);
+    m.client.subscribe = async (msg, fn) => {
+        outageChannelTries++;
+        if (!outageChannelOpen)
+            throw new Error('Unknown command.');
+        return outageSubscribeOk(msg, fn);
+    };
+    m.ma.failing = true;
+    m.c.start();
+    await wait(1500);
+    // delays 100, 200, 400, 400...: a handful of tries in 1.5 s, not one per event
+    eq(outageChannelTries >= 3 && outageChannelTries <= 6, true, `channel attempts are spaced (${outageChannelTries})`);
+    eq(m.log.filter(j => j.includes('push channel')).length, 1, 'channel: one warning per outage');
+    for (let i = 1; i <= 6; i++) {
+        m.src.change('volume', i);
+        await wait(30);
+    }
+    await wait(600);
+    eq(m.log.filter(j => j.includes('sending sensors')).length, 1, 'webhook: one warning per outage');
+    outageChannelOpen = true;
+    m.ma.failing = false;
+    await wait(900);
+    eq(m.client.activeMessages().length, 1, 'channel open again after the outage');
+    eq(m.log.filter(j => j.includes('push channel is available again')).length, 1, 'channel: recovery logged once');
+    eq(m.log.filter(j => j.includes('sensors are being sent again')).length, 1, 'webhook: recovery logged once');
+    eq(m.ma.updates().flat().filter(x => x[0] === 'volume').map(x => x[1]).at(-1), 6, 'webhook: latest value sent on recovery');
+    m.c.stop();
 });

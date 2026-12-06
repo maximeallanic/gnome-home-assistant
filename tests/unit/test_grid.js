@@ -2,6 +2,7 @@
 import {eq, done} from './assert.js';
 import {readGrid, trackedGridIds, SliderGuard, gridSnapshot, settingLabel}
     from '../../extension/home-assistant@maximeallanic.github.io/grid.js';
+import {isolate} from '../../extension/home-assistant@maximeallanic.github.io/bidi.js';
 import {resolveShortcut, tileForShortcut, readShortcuts, shortcutLabel, readSnapshot, isModifierKey, acceleratorAllowed,
     withShortcut, splitShortcuts, normalizeKeyAndMask, parseStoredShortcuts, shortcutBlocked, conflictKey}
     from '../../extension/home-assistant@maximeallanic.github.io/shortcut-model.js';
@@ -83,7 +84,7 @@ eq(one({id: 'a', entity: 'sensor.ghost'}).look, 'unavailable', 'look_no_state');
 eq(one({id: 'a', entity: 'sensor.ghost'}).missing, true, 'missing_no_state');
 eq(one({id: 'a', entity: 'x.y'}, {'x.y': {state: 'unavailable', attributes: {}}}).missing, false, 'missing_unavailable_is_not');
 eq(grid(TILES).tiles.every(t => t.missing === false), true, 'missing_false_when_known');
-eq(shortcutLabel(one({id: 'a', entity: 'sensor.ghost', name: 'Ghost'}), 'Not found'), 'Ghost · Not found',
+eq(shortcutLabel(one({id: 'a', entity: 'sensor.ghost', name: 'Ghost'}), 'Not found'), `${isolate('Ghost')} · Not found`,
     'shortcutLabel_missing_says_not_found');
 // pending: the grid entity is in the registry, its state has not arrived (first connection)
 const pend = readGrid([reg('sensor.home_grid', 'Home', ['gnome_grid'], 'mdi:home')], LABELS, {}, GRID);
@@ -247,12 +248,12 @@ eq(readShortcuts('[{"tile":"a"},{"accel":"<Super>a"},{"tile":"","accel":"x"},{"t
 eq(readShortcuts('[{"tile":"a","choice":5,"accel":"<Super>a"}]'), [], 'readShortcuts_bad_choice');
 
 // shortcutLabel: only HA's name and text, joined by " · "
-eq(shortcutLabel(g.tiles.find(t => t.id === 'blinds')), 'cover.living_room_blinds · closed',
+eq(shortcutLabel(g.tiles.find(t => t.id === 'blinds')), `${isolate('cover.living_room_blinds')} · ${isolate('closed')}`,
     'shortcutLabel_name_text');
-eq(shortcutLabel(g.tiles.find(t => t.id === 'air_purifier')), 'switch.air_purifier', 'shortcutLabel_empty_text');
+eq(shortcutLabel(g.tiles.find(t => t.id === 'air_purifier')), isolate('switch.air_purifier'), 'shortcutLabel_empty_text');
 eq(shortcutLabel(one({id: 'a', entity: 'light.x', name: 'مكتب طويل جداً', text: '٧٠٪'}, {'light.x': {state: 'on', attributes: {}}})),
-    'مكتب طويل جداً · ٧٠٪', 'shortcutLabel_non_latin');
-eq(shortcutLabel(one({id: 'a', entity: 'light.x', name: 'X'}, {'light.x': {state: 'unavailable', attributes: {}}})), 'X',
+    `${isolate('مكتب طويل جداً')} · ${isolate('٧٠٪')}`, 'shortcutLabel_non_latin');
+eq(shortcutLabel(one({id: 'a', entity: 'light.x', name: 'X'}, {'light.x': {state: 'unavailable', attributes: {}}})), isolate('X'),
     'shortcutLabel_unavailable_no_raw_state');
 
 // the preferences helpers

@@ -1,5 +1,6 @@
 // Keyboard shortcuts of the grid mini-tiles, pure logic (no gi://): what a binding resolves to, how bindings are stored
 // in the `shortcuts` key, how a key press becomes an accelerator. Used by shortcuts.js (Shell) and prefs (GTK).
+import {isolate} from './bidi.js';
 
 export function tileForShortcut(binding, grid) {
     return grid?.tiles.find(t => t.id === binding.tile) ?? null;
@@ -46,8 +47,9 @@ export function readShortcuts(json) {
 // OSD label of a shortcut: HA's name and text only. An unavailable tile shows no raw state word; a missing one shows
 // `notFound`, the translated "Not found" the caller passes (this module has no gettext).
 export function shortcutLabel(tile, notFound = '') {
-    const text = tile.missing ? notFound : tile.look === 'unavailable' ? '' : tile.text;
-    return text ? `${tile.name} · ${text}` : tile.name;
+    // notFound is the extension's own (translated) text; the name and the state text come from HA.
+    const text = tile.missing ? notFound : tile.look === 'unavailable' ? '' : isolate(tile.text);
+    return text ? `${isolate(tile.name)} · ${text}` : isolate(tile.name);
 }
 
 // One entry of the `shortcut-conflicts` key: the whole binding, so a duplicate accelerator flags only the entry the

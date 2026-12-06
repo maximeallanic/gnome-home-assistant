@@ -2,12 +2,14 @@
 // Nothing about chips or tiles here. Subscriptions are not replayed: a consumer subscribes again when the state goes
 // back to 'connected'.
 // States: 'stopped', 'connecting', 'connected', 'disconnected' (a reconnection is scheduled), 'rejected' (token refused:
-// no retry until reconfigure()).
+// no retry until reconfigure()), 'insecure_url' (plain http outside the local network: the token is not sent, no retry
+// until reconfigure()).
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
 import {_} from './i18n.js';
+import {isTokenSafeUrl} from './config.js';
 
 const MAX_DELAY = 60;
 
@@ -49,14 +51,19 @@ export class HaClient {
     start() {
         if (this.state !== 'stopped')
             return;
+        this._networkAvailable = this._network.network_available;
         this._networkId = this._network.connect('network-changed', (_m, available) => {
+            const before = this._networkAvailable;
+            this._networkAvailable = available;
             if (!available)
                 return;
             if (this.state === 'disconnected') {
                 this._cancelRetry();
                 this._connect();
-            } else if (this.state === 'connected') {
-                // Wi-Fi changed, NAT lost, resume: the socket may look open but be dead.
+            } else if (this.state === 'connected' && (!before || this._conn?.get_state() !== Soup.WebsocketState.OPEN)) {
+                // Back from offline (suspend, Wi-Fi lost) or socket no longer open: reconnect now. A change that
+                // leaves the network available (any NetworkMonitor property, a route) keeps a healthy socket: the
+                // WebSocket keepalive (ping 30 s, pong timeout 10 s) closes a silently dead one.
                 this._close();
                 this._setState('disconnected');
                 this._connect();
@@ -125,6 +132,12 @@ export class HaClient {
     }
 
     _connect() {
+        // The token goes over this socket: never in clear text beyond the local network. A state of its own, no retry.
+        if (!isTokenSafeUrl(this._url)) {
+            console.warn('[home-assistant] address is plain http outside the local network: token not sent');
+            this._setState('insecure_url');
+            return;
+        }
         this._setState('connecting');
         const cancellable = new Gio.Cancellable();
         this._cancellable = cancellable;
@@ -214,7 +227,7 @@ export class HaClient {
     // Connection lost or impossible: purge and schedule a new attempt (unless stopped or the token was refused).
     _lost() {
         this._purge();
-        if (this.state === 'stopped' || this.state === 'rejected')
+        if (this.state === 'stopped' || this.state === 'rejected' || this.state === 'insecure_url')
             return;
         this._setState('disconnected');
         this._cancelRetry();

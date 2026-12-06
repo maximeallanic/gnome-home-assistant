@@ -8,7 +8,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
-import {normalizeUrl, readLabels} from './config.js';
+import {normalizeUrl, isTokenSafeUrl, readLabels} from './config.js';
 import {lookupToken, isCancelled} from './credentials.js';
 import {HaClient} from './ha-client.js';
 import {StateSource} from './state-source.js';
@@ -73,6 +73,13 @@ export default class HomeAssistantExtension extends Extension {
         this._lookup = lookup;
         const url = normalizeUrl(this._settings.get_string('url'));
         let token = null;
+        // The token is only read once the address is known to be safe to send it to.
+        if (url && !isTokenSafeUrl(url)) {
+            this._stopConnection();
+            this._warnInsecure();
+            this._render();
+            return;
+        }
         if (url) {
             try {
                 token = await lookupToken(url, lookup);
@@ -100,6 +107,14 @@ export default class HomeAssistantExtension extends Extension {
         } else {
             this._startConnection();
         }
+    }
+
+    _warnInsecure() {
+        if (this._insecureShown)
+            return;
+        this._insecureShown = true;
+        this._notifyWithSettings(_('Home Assistant address is not secure'),
+            _('The address must use https, unless it is on this computer or the local network. The token is not sent.'));
     }
 
     _startConnection() {
@@ -250,6 +265,7 @@ export default class HomeAssistantExtension extends Extension {
         this._messageSource = null;
         this._setupNotification = null;
         this._setupAsked = false;
+        this._insecureShown = false;
         this._icons?.destroy();
         this._icons = null;
         this._indicator?.destroy();

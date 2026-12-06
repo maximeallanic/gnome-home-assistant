@@ -43,8 +43,8 @@ export function caffeineSettings() {
     return null;
 }
 
-export const DesktopSource = GObject.registerClass(
-class DesktopSource extends SensorSource {
+export const DesktopSource = GObject.registerClass({GTypeName: 'Gjs_DesktopSource'},
+class DesktopSourceImpl extends SensorSource {
     // Asynchronous: the companion waits for the end (keyboard backlight through D-Bus) before declaring the sensors.
     async start() {
         this._stopped = false;

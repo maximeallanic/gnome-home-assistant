@@ -5,23 +5,28 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {isolate} from './bidi.js';
 import {_} from './i18n.js';
 
 // The WebSocket message of a service call (also sent by the keyboard shortcuts, shortcuts.js).
 export const serviceRequest = (domain, service, entityId, serviceData = {}) =>
     ({type: 'call_service', domain, service, target: {entity_id: entityId}, service_data: serviceData});
 
-export function callService(client, domain, service, entityId, serviceData = {}) {
+// onFailure: called when the call failed (not when the extension was disabled meanwhile), so that a widget which
+// already moved ahead of Home Assistant can go back to the real state.
+export function callService(client, domain, service, entityId, serviceData = {}, onFailure = null) {
     client.call(serviceRequest(domain, service, entityId, serviceData))
         .catch(e => {
             if (e.stopping)  // extension disabled during the call
                 return;
+            onFailure?.();
             console.warn(`[home-assistant] ${domain}.${service} ${entityId}: ${e.message}`);
-            Main.notify(_('Home Assistant'), e.message);
+            // The detail, in Home Assistant's words, is in the journal above.
+            Main.notify(_('Home Assistant'), _('Home Assistant error'));
         });
 }
 
-const toggle = (client, id) => callService(client, 'homeassistant', 'toggle', id);
+const toggle = (client, id, onFailure) => callService(client, 'homeassistant', 'toggle', id, {}, onFailure);
 
 function valueLine(name, text) {
     const item = new PopupMenu.PopupMenuItem(name, {reactive: false});
@@ -35,7 +40,7 @@ function valueLine(name, text) {
 // What changes the shape of the menu (lines, to-do items); values (a switch state, a text) are updated in place,
 // without rebuilding the menu (which would lose the focus while open).
 export function linesShape(lines) {
-    return JSON.stringify(lines.map(l => [l.type, l.id, l.name,
+    return JSON.stringify(lines.map(l => [l.type, l.id, l.name, l.unavailable === true,
         (l.tasks ?? []).map(t => [t.uid, t.summary, t.description])]));
 }
 
@@ -44,9 +49,13 @@ export function buildLine(section, line, client, several) {
     switch (line.type) {
     case 'switch': {
         const item = new PopupMenu.PopupSwitchMenuItem(line.name, line.on);
-        item.connect('toggled', () => toggle(client, line.id));
+        let real = line.on;  // what Home Assistant last said: the switch has already moved when 'toggled' fires
+        item.connect('toggled', () => toggle(client, line.id, () => item.setToggleState(real)));
         section.addMenuItem(item);
-        return l => item.setToggleState(l.on);
+        return l => {
+            real = l.on;
+            item.setToggleState(l.on);
+        };
     }
     case 'action': {
         const item = new PopupMenu.PopupMenuItem(line.name);
@@ -58,10 +67,12 @@ export function buildLine(section, line, client, several) {
     case 'tasks':
         if (several)
             section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(line.name));
-        if (line.tasks.length === 0)
+        if (line.unavailable)
+            section.addMenuItem(new PopupMenu.PopupMenuItem(_('List unavailable, retrying'), {reactive: false}));
+        else if (line.tasks.length === 0)
             section.addMenuItem(new PopupMenu.PopupMenuItem(_('No tasks'), {reactive: false}));
         for (const task of line.tasks) {
-            const title = task.description ? `${task.summary} — ${task.description}` : task.summary;
+            const title = task.description ? `${isolate(task.summary)} — ${isolate(task.description)}` : task.summary;
             const item = new PopupMenu.PopupImageMenuItem(title, 'checkbox-symbolic');
             item.connect('activate', () => callService(client, 'todo', 'update_item', line.id,
                 {item: task.uid, status: 'completed'}));

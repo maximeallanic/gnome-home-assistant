@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: gnome-home-assistant 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/maximeallanic/gnome-home-assistant/"
 "issues\n"
-"POT-Creation-Date: 2026-10-20 15:02+0200\n"
+"POT-Creation-Date: 2026-12-06 21:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -90,14 +90,14 @@ msgstr ""
 msgid "%s is not allowed while the screen is locked"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/companion/companion.js:14
+#: extension/home-assistant@maximeallanic.github.io/companion/companion.js:18
 msgid "Last contact"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/companion/companion.js:298
+#: extension/home-assistant@maximeallanic.github.io/companion/companion.js:359
 #: extension/home-assistant@maximeallanic.github.io/companion/controller.js:57
 #: extension/home-assistant@maximeallanic.github.io/companion/notifications.js:66
-#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:20
+#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:25
 #: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:29
 msgid "Home Assistant"
 msgstr ""
@@ -226,26 +226,36 @@ msgstr ""
 msgid "Home Assistant access token for %s"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/extension.js:110
+#: extension/home-assistant@maximeallanic.github.io/extension.js:116
+msgid "Home Assistant address is not secure"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/extension.js:117
+msgid ""
+"The address must use https, unless it is on this computer or the local "
+"network. The token is not sent."
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/extension.js:125
 msgid "Home Assistant refused the access token"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/extension.js:111
+#: extension/home-assistant@maximeallanic.github.io/extension.js:126
 msgid ""
 "Create a new long-lived access token and enter it in the extension settings."
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/extension.js:185
+#: extension/home-assistant@maximeallanic.github.io/extension.js:200
 msgid "Connect Home Assistant"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/extension.js:186
+#: extension/home-assistant@maximeallanic.github.io/extension.js:201
 msgid ""
 "Enter the address of your Home Assistant and an access token to show it in "
 "the top bar."
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/extension.js:198
+#: extension/home-assistant@maximeallanic.github.io/extension.js:213
 msgid "Open Settings"
 msgstr ""
 
@@ -254,27 +264,32 @@ msgid "The grid sent by Home Assistant cannot be read"
 msgstr ""
 
 #: extension/home-assistant@maximeallanic.github.io/grid-menu.js:216
-#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:77
+#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:88
 #: extension/home-assistant@maximeallanic.github.io/shortcuts.js:95
 #: extension/home-assistant@maximeallanic.github.io/shortcuts.js:106
 #: extension/home-assistant@maximeallanic.github.io/shortcuts.js:128
 msgid "Not found"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/ha-client.js:90
-#: extension/home-assistant@maximeallanic.github.io/ha-client.js:100
+#: extension/home-assistant@maximeallanic.github.io/ha-client.js:97
+#: extension/home-assistant@maximeallanic.github.io/ha-client.js:107
 msgid "Home Assistant not connected"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/ha-client.js:201
+#: extension/home-assistant@maximeallanic.github.io/ha-client.js:214
+#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:25
 msgid "Home Assistant error"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/ha-client.js:244
+#: extension/home-assistant@maximeallanic.github.io/ha-client.js:257
 msgid "Home Assistant connection lost"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:62
+#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:71
+msgid "List unavailable, retrying"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/menu-lines.js:73
 msgid "No tasks"
 msgstr ""
 
@@ -452,7 +467,7 @@ msgid ""
 msgstr ""
 
 #: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:113
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:172
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:180
 #, javascript-format
 msgid "The keyring cannot be read: %s"
 msgstr ""
@@ -467,64 +482,71 @@ msgid "No token saved yet."
 msgstr ""
 
 #: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:126
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:164
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:168
 msgid "The address must start with http:// or https://"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:135
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:130
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:172
+msgid ""
+"The address must use https, unless it is on this computer or the local "
+"network"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:139
 #, javascript-format
 msgid "The token could not be saved in the keyring: %s"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:142
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:146
 msgid "Saved"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:153
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:157
 #, javascript-format
 msgid "The token could not be removed from the keyring: %s"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:177
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:185
 msgid "Enter an access token"
 msgstr ""
 
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:182
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:190
 msgid "Testing…"
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:187
-#, javascript-format
-msgid "Connected to %s"
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:187
-msgid "Connected"
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:188
-#, javascript-format
-msgid "Home Assistant %s"
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:191
-msgid "Connection failed"
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:193
-msgid "Home Assistant refused the token. Create a new one and paste it again."
-msgstr ""
-
-#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:194
-msgid "This address answers, but it is not Home Assistant."
 msgstr ""
 
 #: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:195
 #, javascript-format
-msgid "Unexpected answer from this address (%s)."
+msgid "Connected to %s"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:195
+msgid "Connected"
 msgstr ""
 
 #: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:196
+#, javascript-format
+msgid "Home Assistant %s"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:199
+msgid "Connection failed"
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:201
+msgid "Home Assistant refused the token. Create a new one and paste it again."
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:202
+msgid "This address answers, but it is not Home Assistant."
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:203
+#, javascript-format
+msgid "Unexpected answer from this address (%s)."
+msgstr ""
+
+#: extension/home-assistant@maximeallanic.github.io/prefs-connection.js:204
 #, javascript-format
 msgid "The address cannot be reached: %s"
 msgstr ""

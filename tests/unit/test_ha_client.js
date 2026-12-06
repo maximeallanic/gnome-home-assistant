@@ -123,6 +123,15 @@ runAsync('ha-client', async () => {
     await wait(3000);
     eq(fake.connections, n, 'stop() cleans up');
 
+    // Plain http outside the local network: the token is never sent, no attempt, no retry
+    const ins = new HaClient({url: 'http://ha.example.org:8123', token: 'good', network: new FakeNetwork()});
+    const nIns = fake.connections;
+    ins.start();
+    eq(ins.state, 'insecure_url', 'insecure address refused');
+    await wait(1500);
+    eq(fake.connections, nIns, 'no connection to an insecure address');
+    ins.stop();
+
     // Token rejected: no new attempt
     const r = new HaClient({url, token: 'bad', network: new FakeNetwork()});
     r.start();
@@ -147,10 +156,19 @@ runAsync('ha-client', async () => {
     network.emit();
     await until(() => w.state === 'connected', 1000, 'network back');
 
-    // Network changed while the socket looks open (other Wi-Fi, NAT lost) -> forced reconnection
+    // A network change that leaves the network available keeps a healthy socket (the keepalive covers a dead one)
     const beforeChange = fake.connections;
     network.emit();
-    await until(() => fake.connections > beforeChange && w.state === 'connected', 3000, 'network change -> reconnection');
+    await wait(1500);
+    eq(fake.connections, beforeChange, 'an unrelated network change keeps the connection');
+    eq(w.state, 'connected', 'still connected');
+
+    // Offline then back while the socket looks open (suspend, Wi-Fi lost, NAT lost) -> forced reconnection
+    network.network_available = false;
+    network.emit();
+    network.network_available = true;
+    network.emit();
+    await until(() => fake.connections > beforeChange && w.state === 'connected', 3000, 'offline then back -> reconnection');
     w.stop();
 
     // Authentication without answer -> dropped after the timeout, then a new attempt

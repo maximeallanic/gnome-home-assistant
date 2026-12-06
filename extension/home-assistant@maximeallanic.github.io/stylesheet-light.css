@@ -15,6 +15,9 @@
 .ha-tile-arrow { border-radius: 999px; padding: 2px; }
 .ha-tile-arrow StIcon { icon-size: 16px; }
 .ha-choice-group { spacing: 2px; }
+.ha-choice-check { icon-size: 16px; }
+.ha-choice-check:ltr { margin-right: 6px; }
+.ha-choice-check:rtl { margin-left: 6px; }
 .ha-choice { padding: 8px 12px; border-radius: 4px; transition-duration: 150ms; }
 /* Segmented choices: the outer corners round, on the side where the row starts (St lays a box out right to left in
    RTL, so the first child is on the right), like the Shell's .quick-toggle-has-menu. */

@@ -90,20 +90,31 @@ export class TileDetail {
 
     _buildChoices(tile) {
         const box = this._row('ha-choice-group');
-        const buttons = tile.choices.map(choice => {
-            const button = new St.Button({style_class: 'ha-choice', label: choice.name,
-                can_focus: true, x_expand: true});
-            button.get_child()?.clutter_text?.set({ellipsize: Pango.EllipsizeMode.END});
+        const parts = tile.choices.map(choice => {
+            // The chosen segment says so with a check mark as well as its colour and shape: the mark takes room only
+            // while it shows, as in a segmented button. The button's own `label` is not used: it would replace this child.
+            const check = new St.Icon({style_class: 'ha-choice-check', icon_name: 'object-select-symbolic',
+                visible: false, y_align: Clutter.ActorAlign.CENTER});
+            const label = new St.Label({text: choice.name, y_align: Clutter.ActorAlign.CENTER});
+            label.clutter_text.set({ellipsize: Pango.EllipsizeMode.END});
+            const content = new St.BoxLayout({x_align: Clutter.ActorAlign.CENTER, x_expand: false});
+            content.add_child(check);
+            content.add_child(label);
+            const button = new St.Button({style_class: 'ha-choice', child: content, can_focus: true,
+                x_expand: true, accessible_name: choice.name});
             button.connect('clicked', () => callService(this._client, choice.service));
             box.add_child(button);
-            return button;
+            return {button, check, label};
         });
         this._updates.push((current, _s, _l, connected) => current.choices.forEach((choice, i) => {
-            buttons[i].label = choice.name;
+            const {button, check, label} = parts[i];
+            label.text = choice.name;
+            button.accessible_name = choice.name;
             // A choice button can be pressed unless HA says it is gone (Choice.available, grid.js).
-            buttons[i].reactive = connected && choice.available;
+            button.reactive = connected && choice.available;
             // `active` comes from HA (for example the real height of a desk): updated in place on every render, no rebuild.
-            buttons[i].checked = choice.active;
+            button.checked = choice.active;
+            check.visible = choice.active;
         }));
     }
 

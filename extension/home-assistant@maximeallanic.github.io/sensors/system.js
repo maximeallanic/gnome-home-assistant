@@ -48,8 +48,8 @@ function readHwmonDirs() {
     return dirs;
 }
 
-export const SystemSource = GObject.registerClass(
-class SystemSource extends SensorSource {
+export const SystemSource = GObject.registerClass({GTypeName: 'Gjs_SystemSource'},
+class SystemSourceImpl extends SensorSource {
     // Asynchronous: the companion waits for the end (UPower proxies) before declaring the sensors.
     async start() {
         this._stopped = false;

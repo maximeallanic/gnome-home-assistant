@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {DEFAULT_LABELS, normalizeUrl} from './config.js';
+import {DEFAULT_LABELS, normalizeUrl, isTokenSafeUrl} from './config.js';
 import {clearToken, lookupToken, storeToken} from './credentials.js';
 import {testConnection} from './connection-test.js';
 import {_, format} from './i18n.js';
@@ -126,6 +126,10 @@ export class ConnectionPage {
             this._toast(_('The address must start with http:// or https://'));
             return;
         }
+        if (!isTokenSafeUrl(url)) {
+            this._toast(_('The address must use https, unless it is on this computer or the local network'));
+            return;
+        }
         this._url.text = url;
         const token = this._token.text.trim();
         try {
@@ -162,6 +166,10 @@ export class ConnectionPage {
         const url = normalizeUrl(this._url.text);
         if (!url) {
             this._toast(_('The address must start with http:// or https://'));
+            return;
+        }
+        if (!isTokenSafeUrl(url)) {
+            this._toast(_('The address must use https, unless it is on this computer or the local network'));
             return;
         }
         let token = this._token.text.trim();

@@ -4,8 +4,9 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 
 export const SensorSource = GObject.registerClass({
+    GTypeName: 'Gjs_SensorSource',
     Signals: {changed: {}},
-}, class SensorSource extends GObject.Object {
+}, class SensorSourceBase extends GObject.Object {
     _init() {
         super._init();
         this._values = {};

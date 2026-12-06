@@ -61,7 +61,7 @@ export const ACTION_SERVICES = {
  * Entity = {entity_id, name, original_name, icon, labels: string[]}
  * Label  = {label_id, name}
  * States = {[entity_id]: {state: string, attributes: object}}
- * Tasks  = {[todo_id]: [{uid, summary, description, status}]}
+ * Tasks  = {[todo_id]: [{uid, summary, description, status}] | null}   (null: HA refuses the list, shown unavailable)
  * Chip   = {id, name, text, icon, alert, hidden, toggleable, active}
  * Line   = {type: 'switch'|'action'|'tasks'|'value'|'missing', id, name, ...}
  */
@@ -124,6 +124,7 @@ export function menuLine(id, states, tasks, stateNames = null) {
     if (d in ACTION_SERVICES)
         return {type: 'action', id, name, service: {domain: d, service: ACTION_SERVICES[d]}};
     if (d === 'todo')
-        return {type: 'tasks', id, name, tasks: (tasks[id] ?? []).filter(t => t.status === 'needs_action')};
+        return {type: 'tasks', id, name, unavailable: tasks[id] === null,
+            tasks: (tasks[id] ?? []).filter(t => t.status === 'needs_action')};
     return {type: 'value', id, name, text: entityStateText(id, state, stateNames)};
 }

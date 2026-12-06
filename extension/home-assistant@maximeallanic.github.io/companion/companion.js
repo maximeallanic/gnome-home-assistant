@@ -7,6 +7,10 @@ import {toModel} from './notification-model.js';
 import {_} from '../i18n.js';
 
 export const CONTACT_ID = 'last_contact';
+// While Home Assistant is down or still starting, a failing call is logged once per outage and retried after a growing
+// delay (same pattern as the to-do lists in state-source.js): 5 s, doubled each time, 5 min at most.
+const RETRY_MS = 5000;
+const RETRY_MAX_MS = 300000;
 
 // Built on demand: the name is translated, and the Shell binds the gettext domain only once the extension is enabled.
 function contactSensor() {
@@ -18,7 +22,7 @@ function contactSensor() {
 
 export class Companion {
     // onReady: called each time the sensors have been declared to HA (first start, device recreated).
-    constructor({mobileApp, client, sources, execute, display, isLocked, batchMs = 1000, contactPeriod = 60,
+    constructor({mobileApp, client, sources, execute, display, isLocked, batchMs = 1000, contactPeriod = 60, retryMs = RETRY_MS, retryMaxMs = RETRY_MAX_MS,
         now = () => new Date().toISOString(), log = msg => console.warn(msg), onReady = () => {}}) {
         this._ma = mobileApp;
         this._client = client;
@@ -30,6 +34,10 @@ export class Companion {
         this._period = contactPeriod;
         this._now = now;
         this._log = log;
+        this._retryMs = retryMs;
+        this._retryMaxMs = retryMaxMs;
+        this._outages = new Map();   // outage key -> {attempts, after}: HA unreachable or still starting
+        this._retries = new Map();   // outage key -> id of the pending retry timer
         this._onReady = onReady;
         this._active = false;
         this._ready = false;
@@ -60,9 +68,13 @@ export class Companion {
             this._signals.push([s, s.connect('changed', () => this._collect(s))]);
         }
         this._stateEnd = this._client.onState(state => {
-            if (state === 'connected')
+            if (state === 'connected') {
+                // HA answers on the WebSocket again: the next try does not wait for the growing delay (the outage stays
+                // open until a call succeeds, so a refusal right after reconnecting is not logged again).
+                this._rearm('channel');
+                this._rearm('send');
                 this._subscribeChannel();
-            else
+            } else
                 this._channelEnd = this._channelWebhook = null;  // the client purged its subscriptions
         });
         this._recreatedEnd = this._ma.onRecreated(() => this._recreated());
@@ -87,9 +99,50 @@ export class Companion {
         this._stateEnd = this._recreatedEnd = null;
         this._channelEnd?.();
         this._channelEnd = this._channelWebhook = null;
-        for (const id of [this._batchTimer, this._cycle].filter(x => x))
+        for (const id of [this._batchTimer, this._cycle, ...this._retries.values()].filter(x => x))
             GLib.source_remove(id);
         this._batchTimer = this._cycle = 0;
+        this._retries.clear();
+        this._outages.clear();
+    }
+
+    // One more failure for `key`: a single warning while the outage lasts, a growing delay before the next try.
+    // Returns that delay (ms).
+    _failure(key, e, prefix) {
+        const previous = this._outages.get(key);
+        const attempts = (previous?.attempts ?? 0) + 1;
+        const delay = Math.min(this._retryMs * 2 ** (attempts - 1), this._retryMaxMs);
+        this._outages.set(key, {attempts, after: GLib.get_monotonic_time() / 1000 + delay});
+        if (!previous)
+            this._log(`${prefix}: ${e.message} (retrying with a growing delay)`);
+        return delay;
+    }
+
+    // The outage of `key` is over: recovery logged once.
+    _recovered(key, message) {
+        if (this._outages.delete(key))
+            this._log(message);
+    }
+
+    _waiting(key) {
+        return (this._outages.get(key)?.after ?? 0) > GLib.get_monotonic_time() / 1000;
+    }
+
+    _rearm(key) {
+        const o = this._outages.get(key);
+        if (o)
+            o.after = 0;
+    }
+
+    // Runs `fn` again in `delay` ms (one pending retry per key).
+    _retryLater(key, delay, fn) {
+        if (!this._active || this._retries.has(key))
+            return;
+        this._retries.set(key, GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+            this._retries.delete(key);
+            fn();
+            return GLib.SOURCE_REMOVE;
+        }));
     }
 
     // Every sensor definition, the last-contact sensor included (also used to map unique ids to entity ids).
@@ -121,11 +174,15 @@ export class Companion {
                 if (!this._active)
                     return;
                 this._ready = true;
+                this._recovered('init', '[home-assistant] companion registered again');
                 this._subscribeChannel();
                 this._send();
                 this._onReady();
             } catch (e) {
-                this._log(`[home-assistant] companion: ${e.message}`);
+                // Token refused: no retry (the client already tells the user).
+                const delay = this._failure('init', e, '[home-assistant] companion');
+                if (!this._ma.tokenRejected)
+                    this._retryLater('init', delay, () => this._initialize());
             } finally {
                 this._init = null;
             }
@@ -186,7 +243,7 @@ export class Companion {
         if (!this._ready) {
             // Token refused at registration: no new attempt (already logged, the client warns the user). New settings
             // create a new companion.
-            if (!this._ma.tokenRejected)
+            if (!this._ma.tokenRejected && !this._waiting('init'))
                 this._initialize();
             return;
         }
@@ -198,7 +255,7 @@ export class Companion {
     }
 
     async _send() {
-        if (!this._ready || this._sending || !this._toSend.size)
+        if (!this._ready || this._sending || !this._toSend.size || this._waiting('send'))
             return;
         // A value without a declared definition: HA cannot take it, keeping it would resend forever.
         for (const uid of [...this._toSend.keys()].filter(u => !this._types.has(u))) {
@@ -249,14 +306,16 @@ export class Companion {
             }
             succeeded = true;
         } catch (e) {
-            this._log(`[home-assistant] sending sensors: ${e.message}`);
+            this._retryLater('send', this._failure('send', e, '[home-assistant] sending sensors'), () => this._send());
         } finally {
             this._sending = false;
         }
         // Changes that arrived during the send (the batch timer may have fired meanwhile): sent within the second.
-        // After a failure, no immediate retry: next change or next 60 s cycle.
-        if (succeeded && this._active)
+        // After a failure: retried after the growing delay (_retryLater), or at the next change once it has passed.
+        if (succeeded && this._active) {
+            this._recovered('send', '[home-assistant] sensors are being sent again');
             this._scheduleSend();
+        }
     }
 
     // Removes uid from the queue unless a different value arrived during the send.
@@ -268,7 +327,8 @@ export class Companion {
 
     async _subscribeChannel() {
         const webhook = this._ma.webhookId;
-        if (!this._active || !this._ready || this._client.state !== 'connected' || this._channelWebhook === webhook)
+        if (!this._active || !this._ready || this._client.state !== 'connected' || this._channelWebhook === webhook
+            || this._waiting('channel'))
             return;
         this._channelWebhook = webhook;
         try {
@@ -279,10 +339,11 @@ export class Companion {
                 this._channelEnd = end;
             else
                 end();
+            this._recovered('channel', '[home-assistant] push channel is available again');
         } catch (e) {
             if (this._channelWebhook === webhook)
                 this._channelWebhook = null;
-            this._log(`[home-assistant] push channel: ${e.message}`);
+            this._retryLater('channel', this._failure('channel', e, '[home-assistant] push channel'), () => this._subscribeChannel());
         }
     }
 

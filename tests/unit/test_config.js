@@ -1,6 +1,6 @@
 // Settings helpers: URL normalisation and label names.
 import {eq, done} from './assert.js';
-import {normalizeUrl, normalizeLabel, readLabels, labelId, DEFAULT_LABELS}
+import {normalizeUrl, isTokenSafeUrl, isLocalHost, normalizeLabel, readLabels, labelId, DEFAULT_LABELS}
     from '../../extension/home-assistant@maximeallanic.github.io/config.js';
 
 eq(normalizeUrl(' https://ha.example.org:8123/ '), 'https://ha.example.org:8123', 'trailing slash and blanks');
@@ -19,4 +19,12 @@ const settings = {get_string: key => ({'topbar-label': 'Bar', 'alert-label': '',
 eq(readLabels(settings), {topbar: 'bar', alert: DEFAULT_LABELS.alert, grid: 'grille'}, 'readLabels');
 eq(labelId([{label_id: 'a', name: ' Bar '}, {label_id: 'b', name: 'grille'}], 'bar'), 'a', 'labelId');
 eq(labelId([{label_id: 'a', name: null}], 'bar'), null, 'labelId missing');
+for (const ok of ['https://ha.example.org', 'http://localhost:8123', 'http://127.0.0.1:8123', 'http://192.168.1.5:8123',
+    'http://10.0.0.2', 'http://172.16.0.1', 'http://homeassistant.local:8123', 'http://homeassistant:8123',
+    'http://[::1]:8123', 'http://[fd12:3456::1]:8123', 'http://nas.lan', 'https://8.8.8.8'])
+    eq(isTokenSafeUrl(ok), true, `token may go to ${ok}`);
+for (const bad of ['http://ha.example.org', 'http://8.8.8.8:8123', 'http://172.32.0.1', 'http://[2001:db8::1]:8123',
+    'http://example.org@evil.example', 'ftp://localhost', '', null])
+    eq(isTokenSafeUrl(bad), false, `token must not go to ${bad}`);
+eq(isLocalHost(''), false, 'empty host');
 done('config');

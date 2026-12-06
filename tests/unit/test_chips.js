@@ -112,6 +112,8 @@ eq(menuLine('switch.charger', S2, T).on, false, 'switch off');
 eq(menuLine('script.cool_down', S2, T).service, {domain: 'script', service: 'turn_on'}, 'action line');
 eq(menuLine('todo.chores', S2, T).tasks.map(t => t.uid), ['u1'], 'tasks needing action');
 eq(menuLine('todo.chores', S2, {}).tasks, [], 'tasks not received yet');
+eq(menuLine('todo.chores', S2, {'todo.chores': null}).unavailable, true, 'a refused list is unavailable');
+eq(menuLine('todo.chores', S2, T).unavailable, false, 'a received list is available');
 eq(menuLine('sensor.range', S2, T).text, formatEntityState('108', 'km'), 'value line (session locale)');
 eq(menuLine('sensor.range', S2, T).name, 'Range', 'line name');
 eq(menuLine('sensor.unknown', S2, T).type, 'missing', 'missing line');

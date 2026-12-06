@@ -9,6 +9,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 import {readRegistration, writeRegistration} from './registration.js';
+import {isTokenSafeUrl} from '../config.js';
 
 export const APP_ID = 'io.github.maximeallanic.GnomeHomeAssistant';
 export const APP_NAME = 'Hearth for Home Assistant';
@@ -17,6 +18,8 @@ export class MobileApp {
     // device: {name, app_version, manufacturer, model, os_name, os_version}.
     // checkDeleted: async (device_id) => true when HA is running and no longer knows the device.
     constructor({url, token, path, device, checkDeleted = null, session = new Soup.Session({timeout: 15})}) {
+        if (!isTokenSafeUrl(url))
+            throw new Error('refusing to send the Home Assistant token over plain http outside the local network');
         this._base = url.replace(/\/+$/, '');
         this._url = url;
         this._token = token;

@@ -26,8 +26,8 @@ function gridSignature(tiles) {
         t.setting?.kind ?? null, t.details]));
 }
 
-export const GridTile = GObject.registerClass(
-class GridTile extends QuickMenuToggle {
+export const GridTile = GObject.registerClass({GTypeName: 'Gjs_GridTile'},
+class GridTileImpl extends QuickMenuToggle {
     _init({client, icons}) {
         super._init({toggle_mode: false, menu_enabled: true, icon_name: DEFAULT_ICON});
         this._client = client;

@@ -7,8 +7,8 @@ import {SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 const OFFLINE_CHIP = {id: '', name: '', text: '', icon: 'mdi:home-off', alert: false,
     hidden: false, toggleable: true, active: false};
 
-const Chip = GObject.registerClass(
-class Chip extends St.BoxLayout {
+const Chip = GObject.registerClass({GTypeName: 'Gjs_Chip'},
+class ChipImpl extends St.BoxLayout {
     _init(icons) {
         super._init({style_class: 'ha-chip', y_align: Clutter.ActorAlign.CENTER});
         this._icons = icons;
@@ -53,8 +53,8 @@ class Chip extends St.BoxLayout {
     }
 });
 
-export const HomeIndicator = GObject.registerClass(
-class HomeIndicator extends SystemIndicator {
+export const HomeIndicator = GObject.registerClass({GTypeName: 'Gjs_HomeIndicator'},
+class HomeIndicatorImpl extends SystemIndicator {
     _init(icons) {
         super._init();
         this.add_style_class_name('ha-indicator');

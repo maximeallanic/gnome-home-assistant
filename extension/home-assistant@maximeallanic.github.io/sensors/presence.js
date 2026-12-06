@@ -9,8 +9,8 @@ import {_} from '../i18n.js';
 const IDLE_MS = 5 * 60 * 1000;
 const POWER_SAVE_ON = 0;
 
-export const PresenceSource = GObject.registerClass(
-class PresenceSource extends SensorSource {
+export const PresenceSource = GObject.registerClass({GTypeName: 'Gjs_PresenceSource'},
+class PresenceSourceImpl extends SensorSource {
     start() {
         this._stopped = false;
         this._declare(sensor('locked', 'binary_sensor', _('Locked'), 'mdi:lock'));
